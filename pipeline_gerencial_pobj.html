@@ -1,0 +1,1642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pipeline Gerencial • POBJ Bradesco</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background: #f8fafc;
+        }
+        
+        .tab {
+            transition: all 0.15s;
+        }
+        
+        .tab-active {
+            border-bottom: 4px solid #1e40af;
+            color: #1e40af;
+            font-weight: 700;
+            background: white;
+        }
+        
+        .tab:hover:not(.tab-active) {
+            background: rgba(30, 64, 175, 0.05);
+        }
+        
+        .subtab {
+            transition: all 0.15s;
+        }
+        
+        .subtab-active {
+            border-bottom: 3px solid #1e40af;
+            font-weight: 600;
+            color: #1e40af;
+        }
+        
+        .card {
+            transition: transform 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+        }
+        
+        .ating-cell {
+            font-weight: 700;
+            border-radius: 9999px;
+            padding: 6px 20px;
+            display: inline-block;
+            min-width: 90px;
+            text-align: center;
+        }
+        
+        .ating-blue   { background: #1e40af; color: white; }
+        .ating-green  { background: #166534; color: white; }
+        .ating-yellow { background: #ca8a04; color: white; }
+        .ating-red    { background: #b91c1c; color: white; }
+        
+        .total-row {
+            background: #fefce8;
+            font-weight: 700;
+        }
+        
+        /* NOVO: Estilos para categorias colapsáveis */
+        .category-row {
+            background: linear-gradient(135deg, #8EA9DB, #B4C7E7);
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.2s;
+        }
+        
+        .category-row:hover {
+            background: linear-gradient(135deg, #7A99CB, #A4B7D7);
+        }
+        
+        .category-row.collapsed .collapse-icon {
+            transform: rotate(-90deg);
+        }
+        
+        .product-row {
+            background: #f5f7fa;
+        }
+        
+        .product-row:hover {
+            background: #e9ecf0;
+        }
+        
+        .product-row.hidden {
+            display: none;
+        }
+        
+        .collapse-icon {
+            display: inline-block;
+            transition: transform 0.2s;
+            margin-right: 8px;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+<div class="max-w-7xl mx-auto px-4 py-8">
+
+    <!-- Cabeçalho -->
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-4xl font-bold text-[#1e40af] flex items-center gap-3">
+                <i class="fa-solid fa-chart-line"></i>
+                Pipeline Gerencial
+            </h1>
+            <p class="text-slate-600">Gestão de Performance de Gerentes • Bradesco</p>
+        </div>
+        
+        <button onclick="addManager()" 
+                class="bg-[#1e40af] hover:bg-blue-800 text-white px-6 py-3 rounded-2xl font-semibold flex items-center gap-2 shadow">
+            <i class="fa-solid fa-plus"></i> Novo Gerente
+        </button>
+        <button onclick="openModalNovaCategoria()" 
+                class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-2xl font-semibold flex items-center gap-2 shadow">
+            <i class="fa-solid fa-folder-plus"></i> Nova Categoria
+        </button>
+    </div>
+
+    <!-- Abas principais -->
+    <div class="flex border-b border-slate-300 overflow-x-auto pb-1 mb-8" id="tabs-container"></div>
+
+    <!-- Conteúdo principal -->
+    <div id="main-content" class="bg-white rounded-3xl shadow-xl overflow-hidden min-h-[70vh]"></div>
+
+</div>
+
+<!-- Modal Nova Oportunidade Pipeline -->
+<div id="modal-pipeline" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+    <div class="bg-white rounded-3xl w-full max-w-md mx-4 p-8">
+        <h3 class="text-2xl font-bold mb-6 text-[#1e40af]">Nova Oportunidade - Pipeline Mensal</h3>
+        <div class="space-y-6">
+            <div>
+                <label class="block text-sm font-medium text-slate-600 mb-2">Oportunidade / Negociação</label>
+                <input id="pipe-oportunidade" type="text" class="w-full px-5 py-4 border border-slate-300 rounded-2xl focus:outline-none focus:border-[#1e40af]">
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-2">Valor Projetado (R$)</label>
+                    <input id="pipe-valor" type="number" value="50000" class="w-full px-5 py-4 border border-slate-300 rounded-2xl text-center">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-600 mb-2">Probabilidade (%)</label>
+                    <input id="pipe-prob" type="number" min="0" max="100" value="70" class="w-full px-5 py-4 border border-slate-300 rounded-2xl text-center">
+                </div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-600 mb-2">Data Prevista Fechamento</label>
+                <input id="pipe-data" type="date" class="w-full px-5 py-4 border border-slate-300 rounded-2xl">
+            </div>
+        </div>
+        <div class="flex gap-4 mt-10">
+            <button onclick="closeModalPipe()" class="flex-1 py-4 border border-slate-300 rounded-2xl font-medium hover:bg-slate-50">Cancelar</button>
+            <button onclick="addPipeConfirm()" class="flex-1 py-4 bg-[#1e40af] text-white rounded-2xl font-semibold hover:bg-blue-800">Adicionar ao Pipeline</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Distribuir Meta -->
+<div id="modal-distribute" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+    <div class="bg-white rounded-3xl w-full max-w-2xl mx-4 p-8">
+        <h3 class="text-2xl font-bold mb-6 text-[#1e40af]">
+            <i class="fa-solid fa-arrows-split-up-and-left mr-2"></i>
+            Distribuir Meta - <span id="dist-category-name"></span>
+        </h3>
+        
+        <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6 rounded-lg" id="dist-info-container">
+            <p class="text-sm text-slate-700" id="dist-info-text">
+                <i class="fa-solid fa-info-circle mr-2 text-blue-500"></i>
+                Digite a meta total da agência. Ela será <strong>dividida igualmente</strong> entre todos os <strong><span id="dist-manager-count"></span> gerentes</strong>.
+            </p>
+        </div>
+        
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-slate-600 mb-2">Tipo de Meta</label>
+            <div class="grid grid-cols-2 gap-4">
+                <button type="button" id="dist-type-quantity" onclick="setDistributeMetaType('quantity')" 
+                        class="px-4 py-3 border-2 border-slate-300 rounded-xl font-medium hover:border-[#1e40af] transition-all">
+                    <i class="fa-solid fa-hashtag mr-2"></i> Quantidade
+                    <p class="text-xs text-slate-500 mt-1">Arredonda para cima</p>
+                </button>
+                <button type="button" id="dist-type-money" onclick="setDistributeMetaType('money')" 
+                        class="px-4 py-3 border-2 border-slate-300 rounded-xl font-medium hover:border-[#1e40af] transition-all">
+                    <i class="fa-solid fa-dollar-sign mr-2"></i> Valor (R$)
+                    <p class="text-xs text-slate-500 mt-1">Valor exato</p>
+                </button>
+            </div>
+        </div>
+        
+        <div class="mb-6">
+            <label class="block text-sm font-medium text-slate-600 mb-2">Meta Total da Agência</label>
+            <input id="dist-total-goal" type="number" min="0" step="0.01" class="w-full px-5 py-4 border-2 border-slate-300 rounded-2xl text-center text-2xl font-bold focus:outline-none focus:border-[#1e40af]">
+        </div>
+        
+        <div class="bg-slate-100 rounded-2xl p-4 mb-6">
+            <div class="flex justify-between items-center mb-3">
+                <span class="text-slate-600">Meta da Agência:</span>
+                <span class="text-3xl font-bold text-[#1e40af]" id="dist-agency-total">0</span>
+            </div>
+            <div class="border-t border-slate-300 pt-3 flex justify-between items-center">
+                <span class="text-slate-600">Meta por Gerente (<span id="dist-manager-count-display">0</span> gerentes):</span>
+                <span class="text-2xl font-bold text-green-700" id="dist-per-manager">0</span>
+            </div>
+        </div>
+        
+        <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4 mb-6 rounded-lg">
+            <p class="text-sm text-slate-700">
+                <i class="fa-solid fa-triangle-exclamation mr-2 text-yellow-600"></i>
+                <strong>Atenção:</strong> Esta ação irá <strong>sobrescrever</strong> as metas atuais de todos os gerentes.
+            </p>
+        </div>
+        
+        <div class="flex gap-4">
+            <button onclick="closeDistributeModal()" class="flex-1 py-4 border border-slate-300 rounded-2xl font-medium hover:bg-slate-50">Cancelar</button>
+            <button onclick="confirmDistribute()" class="flex-1 py-4 bg-[#1e40af] text-white rounded-2xl font-semibold hover:bg-blue-800">
+                <i class="fa-solid fa-check mr-2"></i>
+                Distribuir Meta
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nova Categoria -->
+<div id="modal-nova-categoria" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+    <div class="bg-white rounded-3xl w-full max-w-lg mx-4 p-8 max-h-[90vh] overflow-y-auto">
+        <h3 class="text-2xl font-bold mb-2 text-emerald-700 flex items-center gap-2">
+            <i class="fa-solid fa-folder-plus"></i> Nova Categoria
+        </h3>
+        <p class="text-sm text-slate-500 mb-6">Será adicionada automaticamente a <strong>todos os gerentes</strong>.</p>
+        
+        <div class="space-y-5">
+            <div>
+                <label class="block text-sm font-medium text-slate-600 mb-2">Nome da Categoria <span class="text-red-500">*</span></label>
+                <input id="nc-nome" type="text" placeholder="Ex: Investimentos PJ" 
+                       class="w-full px-5 py-3 border-2 border-slate-300 rounded-2xl focus:outline-none focus:border-emerald-500">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-slate-600 mb-2">Peso (%) na pontuação</label>
+                <input id="nc-peso" type="number" min="0" max="100" step="0.5" value="5"
+                       class="w-full px-5 py-3 border-2 border-slate-300 rounded-2xl text-center focus:outline-none focus:border-emerald-500">
+            </div>
+            
+            <!-- Subcategorias -->
+            <div>
+                <div class="flex items-center justify-between mb-3">
+                    <label class="block text-sm font-medium text-slate-600">Subcategorias / Produtos</label>
+                    <button type="button" onclick="ncAddSubRow()" 
+                            class="text-emerald-600 hover:text-emerald-800 text-sm font-semibold flex items-center gap-1">
+                        <i class="fa-solid fa-plus-circle"></i> Adicionar
+                    </button>
+                </div>
+                <div id="nc-subs-list" class="space-y-2">
+                    <!-- rows added dynamically -->
+                </div>
+                <p class="text-xs text-slate-400 mt-2 italic">Deixe em branco para categoria sem subcategorias (dados diretos).</p>
+            </div>
+        </div>
+        
+        <div class="flex gap-4 mt-8">
+            <button onclick="closeModalNovaCategoria()" 
+                    class="flex-1 py-4 border border-slate-300 rounded-2xl font-medium hover:bg-slate-50">Cancelar</button>
+            <button onclick="confirmarNovaCategoria()" 
+                    class="flex-1 py-4 bg-emerald-600 text-white rounded-2xl font-semibold hover:bg-emerald-700">
+                <i class="fa-solid fa-check mr-2"></i> Criar e Distribuir
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Nova Subcategoria -->
+<div id="modal-nova-sub" class="hidden fixed inset-0 bg-black/70 flex items-center justify-center z-50">
+    <div class="bg-white rounded-3xl w-full max-w-lg mx-4 p-8">
+        <h3 class="text-2xl font-bold mb-2 text-blue-700 flex items-center gap-2">
+            <i class="fa-solid fa-list-plus"></i> Nova Subcategoria
+        </h3>
+        <p class="text-sm text-slate-500 mb-1">Categoria: <strong id="nsub-cat-name" class="text-blue-700"></strong></p>
+        <p class="text-sm text-slate-500 mb-6">Será adicionada automaticamente a <strong>todos os gerentes</strong>.</p>
+        
+        <div class="space-y-5">
+            <div>
+                <label class="block text-sm font-medium text-slate-600 mb-2">Nome da Subcategoria <span class="text-red-500">*</span></label>
+                <input id="nsub-nome" type="text" placeholder="Ex: Previdência PJ" 
+                       class="w-full px-5 py-3 border-2 border-slate-300 rounded-2xl focus:outline-none focus:border-blue-500">
+            </div>
+        </div>
+        
+        <div class="flex gap-4 mt-8">
+            <button onclick="closeModalNovaSub()" 
+                    class="flex-1 py-4 border border-slate-300 rounded-2xl font-medium hover:bg-slate-50">Cancelar</button>
+            <button onclick="confirmarNovaSub()" 
+                    class="flex-1 py-4 bg-blue-600 text-white rounded-2xl font-semibold hover:bg-blue-700">
+                <i class="fa-solid fa-check mr-2"></i> Adicionar a Todos
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ==================== ESTRUTURA DE CATEGORIAS PADRÃO ====================
+function getDefaultCategories() {
+    return [
+        {
+            id: 'cat1',
+            name: 'Crescimento Líquido',
+            weight: 11,
+            goal: 0,
+            achieved: 0,
+            products: [
+                { id: 'p1_1', name: 'Conquista (Contas Abertas)', goal: 0, achieved: 0 },
+                { id: 'p1_2', name: 'Reativação', goal: 0, achieved: 0 },
+                { id: 'p1_3', name: 'Inativação', goal: 0, achieved: 0 }
+            ]
+        },
+        {
+            id: 'cat2',
+            name: 'Produção de Crédito: Longo Prazo + Bônus Spread',
+            weight: 20,
+            goal: 0,
+            achieved: 0,
+            products: [
+                { id: 'p2_1', name: 'Convencional', goal: 0, achieved: 0 },
+                { id: 'p2_2', name: 'Linhas Emergenciais (FGI, PRONAMPE, PROCRED)', goal: 0, achieved: 0 },
+                { id: 'p2_3', name: 'Financiamento de Veículos/Outros Bens', goal: 0, achieved: 0 }
+            ]
+        },
+        {
+            id: 'cat3',
+            name: 'Produção de Crédito: Curto Prazo',
+            weight: 5,
+            goal: 0,
+            achieved: 0,
+            products: [
+                { id: 'p3_1', name: 'Desconto PJ Orpag', goal: 0, achieved: 0 },
+                { id: 'p3_2', name: 'Desconto PJ Volume RA Cielo', goal: 0, achieved: 0 },
+                { id: 'p3_3', name: 'Desconto PJ Duplicata / Cheque / Demais', goal: 0, achieved: 0 }
+            ]
+        },
+        {
+            id: 'cat4',
+            name: 'Limite Rotativo PJ',
+            weight: 5,
+            goal: 0,
+            achieved: 0,
+            products: []
+        },
+        {
+            id: 'cat5',
+            name: 'Cartões (Academia de Astros)',
+            weight: 6,
+            goal: 0,
+            achieved: 0,
+            products: [
+                { id: 'p5_1', name: 'Cartão de Crédito Emissão PJ', goal: 0, achieved: 0 },
+                { id: 'p5_2', name: 'Cielo Faturamento Novo', goal: 0, achieved: 0 }
+            ]
+        },
+        {
+            id: 'cat6',
+            name: 'Consórcio (Expert)',
+            weight: 6,
+            goal: 0,
+            achieved: 0,
+            products: []
+        },
+        {
+            id: 'cat7',
+            name: 'Seguros (Olimpíada de Produção)',
+            weight: 6,
+            goal: 0,
+            achieved: 0,
+            products: [
+                { id: 'p7_1', name: 'Seguro de Vida (PU + PM)', goal: 0, achieved: 0 },
+                { id: 'p7_2', name: 'Seguro de Vida PM', goal: 0, achieved: 0 },
+                { id: 'p7_3', name: 'Capitalização (PU + PM)', goal: 0, achieved: 0 },
+                { id: 'p7_4', name: 'Capitalização PM', goal: 0, achieved: 0 },
+                { id: 'p7_5', name: 'Saúde / Dental PJ', goal: 0, achieved: 0 },
+                { id: 'p7_6', name: 'Seguro Prestamista Volume', goal: 0, achieved: 0 },
+                { id: 'p7_7', name: 'Seguro Auto', goal: 0, achieved: 0 },
+                { id: 'p7_8', name: 'Seguro RE', goal: 0, achieved: 0 }
+            ]
+        },
+        {
+            id: 'cat8',
+            name: 'Conecta',
+            weight: 3,
+            goal: 0,
+            achieved: 0,
+            products: []
+        },
+        {
+            id: 'cat9',
+            name: 'Open Finance',
+            weight: 5,
+            goal: 0,
+            achieved: 0,
+            products: []
+        },
+        {
+            id: 'cat10',
+            name: 'Folha de Pagamento (Novos Convênios)',
+            weight: 0,
+            goal: 0,
+            achieved: 0,
+            products: []
+        },
+        {
+            id: 'cat11',
+            name: 'Saúde, Auto/RE, Vida Grupo',
+            weight: 3,
+            goal: 0,
+            achieved: 0,
+            products: []
+        }
+    ];
+}
+
+// ==================== ESTADO GLOBAL ====================
+let managers = [];
+let currentView = 'inicio';
+let currentSubTab = 'realizada';
+const STORAGE_KEY = 'pipeline_gerencial_pobj_v14';
+
+const initialManagerNames = [
+    "Agatha Luiza", "Cidelson Gama", "Debora Simoes", "Erivaldo Santos",
+    "Karine Maria", "Luana Santos", "Carolina Cunha", "Rafael Santos",
+    "Tais Nunes", "Jamily Gomes", "Marcela Cristina", "Romario Farias", "Sergio Santos"
+];
+
+function generateId() {
+    return Date.now().toString(36) + Math.random().toString(36).substr(2);
+}
+
+function loadData() {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+        managers = JSON.parse(saved);
+    } else {
+        managers = initialManagerNames.map(name => ({
+            id: generateId(),
+            name: name,
+            categories: JSON.parse(JSON.stringify(getDefaultCategories())),
+            collapsedCategories: {},
+            pipeline: []
+        }));
+        saveData();
+    }
+}
+
+function saveData() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(managers));
+}
+
+// ==================== CÁLCULO DE PONTOS ====================
+function calculateCategoryTotals(category) {
+    let totalGoal = 0;
+    let totalAchieved = 0;
+    
+    if (category.products.length === 0) {
+        totalGoal = category.goal || 0;
+        totalAchieved = category.achieved || 0;
+    } else {
+        category.products.forEach(p => {
+            totalGoal += Number(p.goal || 0);
+            totalAchieved += Number(p.achieved || 0);
+        });
+    }
+    
+    let ating = totalGoal > 0 ? Math.min((totalAchieved / totalGoal) * 100, 130) : 0;
+    const effective = Math.min(ating, 100);
+    const pontos = (category.weight * (effective / 100)).toFixed(1);
+    
+    return { totalGoal, totalAchieved, ating: ating.toFixed(1), pontos };
+}
+
+function getManagerTotals(manager) {
+    let totalMeta = 0, totalReal = 0, totalPeso = 0, totalPontos = 0;
+    
+    manager.categories.forEach(cat => {
+        const calc = calculateCategoryTotals(cat);
+        totalMeta += Number(calc.totalGoal);
+        totalReal += Number(calc.totalAchieved);
+        totalPeso += Number(cat.weight);
+        totalPontos += Number(calc.pontos);
+    });
+    
+    const atingGeral = totalPeso > 0 ? ((totalPontos / totalPeso) * 100).toFixed(1) : '0.0';
+    return { totalMeta, totalReal, atingGeral, totalPontos: totalPontos.toFixed(1), totalPeso };
+}
+
+function getAtingClass(ating) {
+    if (ating >= 101) return 'ating-blue';
+    if (ating >= 91)  return 'ating-green';
+    if (ating >= 81)  return 'ating-yellow';
+    return 'ating-red';
+}
+
+function getPerformanceIcon(atingPercent) {
+    const v = parseFloat(atingPercent);
+    if (v > 100) return '<span title="Acima da meta!" style="font-size:1.1rem;">🔵</span>';
+    if (v >= 91) return '<span title="91%–100% — Ótimo!" style="font-size:1.1rem;">🟢</span>';
+    if (v >= 80) return '<span title="80%–90% — Atenção" style="font-size:1.1rem;">🟡</span>';
+    return '<span title="Abaixo de 80% — Crítico" style="font-size:1.1rem;">🔴</span>';
+}
+
+// ==================== TOGGLE CATEGORIA ====================
+function toggleCategory(managerId, categoryId) {
+    const manager = managers.find(m => m.id === managerId);
+    if (manager) {
+        if (!manager.collapsedCategories) manager.collapsedCategories = {};
+        manager.collapsedCategories[categoryId] = !manager.collapsedCategories[categoryId];
+        saveData();
+        
+        const rows = document.querySelectorAll(`[data-parent="${categoryId}"]`);
+        const catRow = document.querySelector(`[data-category-id="${categoryId}"]`);
+        
+        rows.forEach(row => row.classList.toggle('hidden'));
+        if (catRow) catRow.classList.toggle('collapsed');
+    }
+}
+
+// ==================== ATUALIZAÇÃO DE DADOS ====================
+function updateCategoryValue(managerId, categoryId, field, value) {
+    const manager = managers.find(m => m.id === managerId);
+    if (manager) {
+        const category = manager.categories.find(c => c.id === categoryId);
+        if (category) {
+            category[field] = parseFloat(value) || 0;
+            saveData();
+            renderContent();
+        }
+    }
+}
+
+function updateProductValue(managerId, categoryId, productId, field, value) {
+    const manager = managers.find(m => m.id === managerId);
+    if (manager) {
+        const category = manager.categories.find(c => c.id === categoryId);
+        if (category) {
+            const product = category.products.find(p => p.id === productId);
+            if (product) {
+                product[field] = parseFloat(value) || 0;
+                saveData();
+                renderContent();
+            }
+        }
+    }
+}
+
+// ==================== RENDERIZAÇÃO ====================
+function renderTabs() {
+    const container = document.getElementById('tabs-container');
+    container.innerHTML = `
+        <div onclick="setView('inicio')" class="tab px-8 py-4 cursor-pointer whitespace-nowrap ${currentView==='inicio'?'tab-active':''}">
+            <i class="fa-solid fa-home mr-2"></i> Início
+        </div>
+        <div onclick="setView('producao-geral')" class="tab px-8 py-4 cursor-pointer whitespace-nowrap ${currentView==='producao-geral'?'tab-active':''}">
+            <i class="fa-solid fa-chart-bar mr-2"></i> Produção Geral
+        </div>
+        <div onclick="setView('todos-produtos')" class="tab px-8 py-4 cursor-pointer whitespace-nowrap ${currentView==='todos-produtos'?'tab-active':''}">
+            <i class="fa-solid fa-boxes-stacked mr-2"></i> Todos Produtos
+        </div>
+        <div onclick="setView('pipeline-mensal')" class="tab px-8 py-4 cursor-pointer whitespace-nowrap ${currentView==='pipeline-mensal'?'tab-active':''}">
+            <i class="fa-solid fa-forward mr-2"></i> Pipeline Mensal
+        </div>
+    `;
+
+    managers.forEach(m => {
+        const active = currentView === m.id;
+        const totals = getManagerTotals(m);
+        const icon = getPerformanceIcon(totals.atingGeral);
+        container.innerHTML += `
+            <div onclick="setView('${m.id}')" class="tab px-8 py-4 cursor-pointer flex items-center gap-3 whitespace-nowrap ${active?'tab-active':''}">
+                ${icon} ${m.name}
+                <button onclick="deleteManager('${m.id}'); event.stopPropagation()" class="ml-2 text-red-500 hover:text-red-700 text-xl leading-none">×</button>
+            </div>
+        `;
+    });
+}
+
+function renderContent() {
+    const content = document.getElementById('main-content');
+    content.innerHTML = '';
+
+    if (currentView === 'inicio') {
+        renderInicio(content);
+    } else if (currentView === 'producao-geral') {
+        renderProducaoGeral(content);
+    } else if (currentView === 'todos-produtos') {
+        renderTodosProdutos(content);
+    } else if (currentView === 'pipeline-mensal') {
+        renderPipelineMensalGlobal(content);
+    } else {
+        renderGerenteDetail(content);
+    }
+}
+
+// ==================== ABA INÍCIO ====================
+function renderInicio(container) {
+    let html = `
+        <div class="p-8">
+            <h2 class="text-4xl font-bold mb-4 text-center text-[#1e40af]">
+                <i class="fa-solid fa-users mr-3"></i>
+                Selecione um Gerente
+            </h2>
+            <p class="text-center text-slate-600 mb-12 text-lg">Clique no gerente para acessar seus indicadores</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
+    `;
+
+    managers.forEach(manager => {
+        const totals = getManagerTotals(manager);
+        const icon = getPerformanceIcon(totals.atingGeral);
+        html += `
+            <div onclick="setView('${manager.id}')" 
+                 class="card bg-gradient-to-br from-white to-blue-50 border-2 border-slate-200 rounded-3xl p-8 cursor-pointer hover:border-[#1e40af] hover:shadow-2xl transition-all">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-2xl font-bold text-[#1e40af] flex items-center gap-2">${icon} ${manager.name}</h3>
+                    <i class="fa-solid fa-chevron-right text-slate-400 text-xl"></i>
+                </div>
+                
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-slate-600">Total Meta:</span>
+                        <span class="font-bold text-lg">${totals.totalMeta.toLocaleString('pt-BR')}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-slate-600">Realizado:</span>
+                        <span class="font-bold text-lg">${totals.totalReal.toLocaleString('pt-BR')}</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm text-slate-600">% Atingimento:</span>
+                        <span class="font-bold text-lg text-[#1e40af]">${totals.atingGeral}%</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-3 border-t border-slate-200">
+                        <span class="text-sm text-slate-600">Total Pontos:</span>
+                        <span class="font-bold text-2xl text-[#1e40af]">${totals.totalPontos}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+
+    html += `
+            </div>
+        </div>
+    `;
+
+    container.innerHTML = html;
+}
+
+// ==================== ABA PRODUÇÃO GERAL ====================
+function renderProducaoGeral(container) {
+    const ranked = [...managers]
+        .map(m => ({ ...m, score: getManagerTotals(m).totalPontos }))
+        .sort((a, b) => Number(b.score) - Number(a.score));
+
+    let html = `
+        <div class="p-8">
+            <h2 class="text-3xl font-bold mb-8 text-center text-[#1e40af]">Produção Geral</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 uppercase text-sm tracking-wider">
+                            <th class="py-5 px-8 text-left">Posição</th>
+                            <th class="py-5 px-8">Gerente</th>
+                            <th class="py-5 px-6 text-center">Categorias</th>
+                            <th class="py-5 px-6 text-right">Pontos Totais</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+    `;
+
+    ranked.forEach((m, i) => {
+        const pos = i + 1;
+        const totals = getManagerTotals(m);
+        const icon = getPerformanceIcon(totals.atingGeral);
+        html += `
+            <tr class="border-t hover:bg-slate-50">
+                <td class="py-6 px-8 font-bold">${pos}º</td>
+                <td class="py-6 px-8 font-medium">${icon} ${m.name}</td>
+                <td class="py-6 px-6 text-center">${m.categories.length}</td>
+                <td class="py-6 px-6 text-right font-bold text-lg">${m.score}</td>
+            </tr>
+        `;
+    });
+
+    html += `</tbody></table></div></div>`;
+    container.innerHTML = html;
+}
+
+// ==================== ABA TODOS OS PRODUTOS ====================
+function renderTodosProdutos(container) {
+    let totalPontos = 0;
+    const categoryMap = new Map();
+    
+    // Agrupar por categoria
+    managers.forEach(m => {
+        m.categories.forEach(cat => {
+            const calc = calculateCategoryTotals(cat);
+            totalPontos += Number(calc.pontos);
+            
+            if (!categoryMap.has(cat.id)) {
+                categoryMap.set(cat.id, { 
+                    id: cat.id,
+                    name: cat.name, 
+                    weight: cat.weight,
+                    goal: 0, 
+                    achieved: 0,
+                    products: []
+                });
+            }
+            const item = categoryMap.get(cat.id);
+            item.goal += Number(calc.totalGoal);
+            item.achieved += Number(calc.totalAchieved);
+            
+            
+
+            // Agregar produtos
+            if (cat.products.length > 0) {
+                cat.products.forEach(p => {
+                    let existingProduct = item.products.find(prod => prod.id === p.id);
+                    if (!existingProduct) {
+                        existingProduct = {
+                            id: p.id,
+                            name: p.name,
+                            goal: 0,
+                            achieved: 0
+                        };
+                        item.products.push(existingProduct);
+                    }
+                    existingProduct.goal += Number(p.goal || 0);
+                    existingProduct.achieved += Number(p.achieved || 0);
+                });
+            }
+        });
+    });
+
+    let rows = '';
+    categoryMap.forEach(item => {
+        const ating = item.goal > 0 ? Math.min((item.achieved / item.goal) * 100, 130) : 0;
+        const base = item.weight * (Math.min(ating, 100) / 100);
+        const pontos = base.toFixed(1);
+        const color = getAtingClass(ating);
+
+        // LINHA DA CATEGORIA
+        rows += `
+            <tr class="category-row" onclick="toggleCategoryConsolidated('${item.id}')">
+                <td class="px-8 py-5 font-medium text-left">
+                    ${item.products.length > 0 ? '<span class="collapse-icon">▼</span>' : ''}
+                    <strong>${item.name}</strong>
+                    <span class="ml-2 inline-flex gap-1">
+                        <button onclick='event.stopPropagation(); openModalNovaSub("${item.id}")'
+                                class="bg-emerald-500 hover:bg-emerald-600 text-white px-2 py-0.5 rounded-lg text-xs"
+                                title="Adicionar subcategoria a todos os gerentes">
+                            <i class="fa-solid fa-list-plus"></i> Sub
+                        </button>
+                        <button onclick='event.stopPropagation(); deleteCategory("${item.id}")'
+                                class="bg-red-400 hover:bg-red-600 text-white px-2 py-0.5 rounded-lg text-xs"
+                                title="Excluir categoria de todos os gerentes">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </span>
+                </td>
+                <td class="px-6 py-5 text-center">${item.weight}</td>
+                <td class="px-6 py-5 text-center">
+                    <div class="flex items-center justify-center gap-2">
+                        <span class="font-bold">${item.goal.toLocaleString('pt-BR')}</span>
+                        <button onclick='event.stopPropagation(); openDistributeModal("${item.id}", "${item.name.replace(/"/g, '&quot;')}", ${item.goal}, "categoria")' 
+                                class="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded-lg text-sm font-medium"
+                                title="Distribuir meta total da categoria">
+                            <i class="fa-solid fa-arrows-split-up-and-left"></i>
+                        </button>
+                    </div>
+                </td>
+                <td class="px-6 py-5 text-center">${item.achieved.toLocaleString('pt-BR')}</td>
+                <td class="px-6 py-5 text-center"><span class="${color} ating-cell">${ating.toFixed(1)}%</span></td>
+                <td class="px-6 py-5 text-center font-bold">${pontos}</td>
+            </tr>
+        `;
+        
+        // LINHAS DOS PRODUTOS
+        if (item.products.length > 0) {
+            item.products.forEach(product => {
+                const pAting = product.goal > 0 ? Math.min((product.achieved / product.goal) * 100, 130) : 0;
+                const pColor = getAtingClass(pAting);
+                
+                rows += `
+                    <tr class="product-row hidden" data-parent-consolidated="${item.id}">
+                        <td class="px-8 py-5" style="padding-left: 3rem;">
+                            ${product.name}
+                            <button onclick='deleteProduct("${item.id}", "${product.id}")'
+                                    class="ml-2 text-red-400 hover:text-red-600 text-xs" title="Excluir subcategoria de todos">
+                                <i class="fa-solid fa-trash"></i>
+                            </button>
+                        </td>
+                        <td class="px-6 py-5 text-center">-</td>
+                        <td class="px-6 py-5 text-center">
+                            <div class="flex items-center justify-center gap-2">
+                                <span>${product.goal.toLocaleString('pt-BR')}</span>
+                                <button onclick='openDistributeModal("${item.id}", "${product.name.replace(/"/g, '&quot;')}", ${product.goal}, "produto", "${product.id}")' 
+                                        class="bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded-lg text-xs font-medium"
+                                        title="Distribuir meta deste produto">
+                                    <i class="fa-solid fa-arrow-down-short-wide"></i>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="px-6 py-5 text-center">${product.achieved.toLocaleString('pt-BR')}</td>
+                        <td class="px-6 py-5 text-center"><span class="${pColor} ating-cell">${pAting.toFixed(1)}%</span></td>
+                        <td class="px-6 py-5 text-center">-</td>
+                    </tr>
+                `;
+            });
+        }
+    });
+
+    container.innerHTML = `
+        <div class="p-8">
+            <h2 class="text-3xl font-bold mb-8 text-center text-[#1e40af]">Todos os Produtos - Consolidado</h2>
+            
+            <!-- Painel de atualização rápida de metas -->
+            <div class="bg-gradient-to-r from-indigo-50 to-blue-50 border border-indigo-200 rounded-2xl p-5 mb-6">
+                <div class="flex flex-wrap items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-bolt text-indigo-500 text-lg"></i>
+                        <span class="font-bold text-slate-700">Atualizar Meta Rápido:</span>
+                    </div>
+                    <select id="quick-cat-select" onchange="quickUpdateSelectProduct()" 
+                            class="border border-indigo-300 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-indigo-500 bg-white">
+                        <option value="">— Selecione a Categoria —</option>
+                        ${Array.from(categoryMap.values()).map(cat => `
+                            <option value="${cat.id}|categoria|${cat.name.replace(/"/g,'&quot;')}|${cat.goal}">
+                                📁 ${cat.name}
+                            </option>
+                            ${cat.products.map(p => `
+                                <option value="${cat.id}|produto|${p.name.replace(/"/g,'&quot;')}|${p.goal}|${p.id}">
+                                    &nbsp;&nbsp;└ ${p.name}
+                                </option>
+                            `).join('')}
+                        `).join('')}
+                    </select>
+                    <button onclick="quickOpenDistributeModal()"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-xl font-semibold text-sm flex items-center gap-2 transition-all">
+                        <i class="fa-solid fa-arrows-split-up-and-left"></i> Distribuir Meta
+                    </button>
+                    <span class="text-xs text-slate-500 italic">Não precisa atualizar a página ✓</span>
+                </div>
+            </div>
+            
+            <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6 rounded-lg">
+                <p class="text-sm text-slate-700">
+                    <i class="fa-solid fa-info-circle mr-2 text-blue-500"></i>
+                    <strong>Distribuir Metas:</strong>
+                </p>
+                <ul class="text-sm text-slate-700 mt-2 ml-6 space-y-1">
+                    <li><span class="bg-blue-500 text-white px-2 py-0.5 rounded text-xs"><i class="fa-solid fa-arrows-split-up-and-left"></i></span> Categoria inteira - distribui entre todos os produtos</li>
+                    <li><span class="bg-green-500 text-white px-2 py-0.5 rounded text-xs"><i class="fa-solid fa-arrow-down-short-wide"></i></span> Produto específico - distribui só este produto</li>
+                </ul>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 uppercase text-sm tracking-wider">
+                            <th class="py-5 px-8 text-left">Categoria / Produto</th>
+                            <th class="py-5 px-6 text-center">Peso</th>
+                            <th class="py-5 px-6 text-center">Meta Total</th>
+                            <th class="py-5 px-6 text-center">Realizado Total</th>
+                            <th class="py-5 px-6 text-center">% Atingimento</th>
+                            <th class="py-5 px-6 text-center">Pontos</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    `;
+}
+
+// Toggle categoria na aba consolidada
+function toggleCategoryConsolidated(categoryId) {
+    const rows = document.querySelectorAll(`[data-parent-consolidated="${categoryId}"]`);
+    const categoryRow = document.querySelector(`[onclick*="toggleCategoryConsolidated('${categoryId}')"]`);
+    
+    rows.forEach(row => row.classList.toggle('hidden'));
+    
+    if (categoryRow) {
+        const icon = categoryRow.querySelector('.collapse-icon');
+        if (icon) {
+            icon.textContent = icon.textContent === '▼' ? '▶' : '▼';
+        }
+    }
+}
+
+// ==================== ABA PIPELINE MENSAL GLOBAL ====================
+function renderPipelineMensalGlobal(container) {
+    let rows = '';
+    let totalValor = 0;
+
+    managers.forEach(manager => {
+        manager.pipeline.forEach(item => {
+            totalValor += Number(item.valor);
+            rows += `
+                <tr class="border-t hover:bg-slate-50">
+                    <td class="px-8 py-5 font-medium">${manager.name}</td>
+                    <td class="px-8 py-5">${item.oportunidade}</td>
+                    <td class="px-6 py-5 text-center">${Number(item.valor).toLocaleString('pt-BR')}</td>
+                    <td class="px-6 py-5 text-center">${item.prob}%</td>
+                    <td class="px-6 py-5 text-center">${item.data || '-'}</td>
+                </tr>
+            `;
+        });
+    });
+
+    container.innerHTML = `
+        <div class="p-8">
+            <h2 class="text-3xl font-bold mb-8 text-center text-[#1e40af]">Pipeline Mensal - Todas as Oportunidades</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="bg-slate-100 text-slate-600 uppercase text-sm tracking-wider">
+                            <th class="py-5 px-8 text-left">Gerente</th>
+                            <th class="py-5 px-8 text-left">Oportunidade</th>
+                            <th class="py-5 px-6 text-center">Valor Projetado</th>
+                            <th class="py-5 px-6 text-center">Probabilidade</th>
+                            <th class="py-5 px-6 text-center">Previsão</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rows || '<tr><td colspan="5" class="py-12 text-center text-slate-400">Nenhuma oportunidade no pipeline ainda</td></tr>'}
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-6 text-right text-xl font-bold">
+                Valor Total Projetado: <span class="text-[#1e40af]">R$ ${totalValor.toLocaleString('pt-BR')}</span>
+            </div>
+        </div>
+    `;
+}
+
+// ==================== ABA DE CADA GERENTE (COM CATEGORIAS COLAPSÁVEIS) ====================
+function renderGerenteDetail(container) {
+    const manager = managers.find(m => m.id === currentView);
+    if (!manager) return;
+
+    const t = getManagerTotals(manager);
+
+    let subContent = '';
+
+    if (currentSubTab === 'realizada') {
+        let rows = '';
+        
+        manager.categories.forEach(cat => {
+            const calc = calculateCategoryTotals(cat);
+            const color = getAtingClass(parseFloat(calc.ating));
+            const isCollapsed = manager.collapsedCategories && manager.collapsedCategories[cat.id];
+            
+            // Linha da CATEGORIA
+            rows += `
+                <tr class="category-row ${isCollapsed ? 'collapsed' : ''}" 
+                    data-category-id="${cat.id}"
+                    onclick="toggleCategory('${manager.id}', '${cat.id}')">
+                    <td class="px-8 py-5 text-left">
+                        ${cat.products.length > 0 ? '<span class="collapse-icon">▼</span>' : ''}
+                        <strong>${cat.name}</strong>
+                    </td>
+                    <td class="px-6 py-5 text-center">
+                        <input type="number" step="0.1" value="${cat.weight}" 
+                               onclick="event.stopPropagation()"
+                               onblur="updateCategoryValue('${manager.id}','${cat.id}','weight',this.value)" 
+                               class="w-16 text-center bg-white/50 border border-slate-300 rounded px-2 py-1">
+                    </td>
+                    <td class="px-6 py-5 text-center font-bold">${calc.totalGoal.toLocaleString('pt-BR')}</td>
+                    <td class="px-6 py-5 text-center font-bold">${calc.totalAchieved.toLocaleString('pt-BR')}</td>
+                    <td class="px-6 py-5 text-center"><span class="${color} ating-cell">${calc.ating}%</span></td>
+                    <td class="px-6 py-5 text-center font-bold text-lg">${calc.pontos}</td>
+                </tr>
+            `;
+            
+            // Linhas dos PRODUTOS
+            if (cat.products.length > 0) {
+                cat.products.forEach(p => {
+                    const pAting = p.goal > 0 ? Math.min((p.achieved / p.goal) * 100, 130) : 0;
+                    const pColor = getAtingClass(pAting);
+                    
+                    rows += `
+                        <tr class="product-row ${isCollapsed ? 'hidden' : ''}" data-parent="${cat.id}">
+                            <td class="px-8 py-5" style="padding-left: 3rem;">${p.name}</td>
+                            <td class="px-6 py-5 text-center">-</td>
+                            <td class="px-6 py-5 text-center">
+                                <input type="number" value="${p.goal}" 
+                                       onblur="updateProductValue('${manager.id}','${cat.id}','${p.id}','goal',this.value)" 
+                                       class="w-24 text-center bg-transparent border-b border-transparent focus:border-[#1e40af]">
+                            </td>
+                            <td class="px-6 py-5 text-center">
+                                <input type="number" value="${p.achieved}" 
+                                       onblur="updateProductValue('${manager.id}','${cat.id}','${p.id}','achieved',this.value)" 
+                                       class="w-24 text-center bg-transparent border-b border-transparent focus:border-[#1e40af]">
+                            </td>
+                            <td class="px-6 py-5 text-center"><span class="${pColor} ating-cell">${pAting.toFixed(1)}%</span></td>
+                            <td class="px-6 py-5 text-center">-</td>
+                        </tr>
+                    `;
+                });
+            } else {
+                // Categoria SEM produtos - permite editar meta/realizado direto
+                rows += `
+                    <tr class="product-row ${isCollapsed ? 'hidden' : ''}" data-parent="${cat.id}">
+                        <td class="px-8 py-5" style="padding-left: 3rem;"><em>(Sem subcategorias - dados diretos)</em></td>
+                        <td class="px-6 py-5 text-center">-</td>
+                        <td class="px-6 py-5 text-center">
+                            <input type="number" value="${cat.goal || 0}" 
+                                   onblur="updateCategoryValue('${manager.id}','${cat.id}','goal',this.value)" 
+                                   class="w-24 text-center bg-transparent border-b border-transparent focus:border-[#1e40af]">
+                        </td>
+                        <td class="px-6 py-5 text-center">
+                            <input type="number" value="${cat.achieved || 0}" 
+                                   onblur="updateCategoryValue('${manager.id}','${cat.id}','achieved',this.value)" 
+                                   class="w-24 text-center bg-transparent border-b border-transparent focus:border-[#1e40af]">
+                        </td>
+                        <td class="px-6 py-5 text-center">-</td>
+                        <td class="px-6 py-5 text-center">-</td>
+                    </tr>
+                `;
+            }
+        });
+
+        const totalRow = `
+            <tr class="total-row">
+                <td class="px-8 py-5 font-bold text-lg">TOTAL</td>
+                <td class="px-6 py-5 text-center font-bold">${t.totalPeso.toFixed(1)}</td>
+                <td class="px-6 py-5 text-center font-bold">${t.totalMeta.toLocaleString('pt-BR')}</td>
+                <td class="px-6 py-5 text-center font-bold">${t.totalReal.toLocaleString('pt-BR')}</td>
+                <td class="px-6 py-5 text-center font-bold text-[#1e40af]">${t.atingGeral}%</td>
+                <td class="px-6 py-5 text-center font-bold text-xl">${t.totalPontos}</td>
+            </tr>
+        `;
+
+        subContent = `
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 p-8">
+                <div class="card bg-white p-6 rounded-2xl border shadow">
+                    <p class="text-sm text-slate-500">Meta Total</p>
+                    <p class="text-3xl font-bold mt-2">${t.totalMeta.toLocaleString('pt-BR')}</p>
+                </div>
+                <div class="card bg-white p-6 rounded-2xl border shadow">
+                    <p class="text-sm text-slate-500">Realizado</p>
+                    <p class="text-3xl font-bold mt-2">${t.totalReal.toLocaleString('pt-BR')}</p>
+                </div>
+                <div class="card bg-white p-6 rounded-2xl border shadow">
+                    <p class="text-sm text-slate-500">% Atingimento</p>
+                    <p class="text-3xl font-bold mt-2 text-[#1e40af]">${t.atingGeral}%</p>
+                </div>
+                <div class="card bg-white p-6 rounded-2xl border shadow">
+                    <p class="text-sm text-slate-500">Pontos Totais</p>
+                    <p class="text-3xl font-bold mt-2">${t.totalPontos}</p>
+                </div>
+            </div>
+
+            <div class="p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">Produção Realizada - Categorias e Produtos</h3>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 uppercase text-sm">
+                                <th class="py-5 px-8 text-left">Categoria / Produto</th>
+                                <th class="py-5 px-6 text-center">Peso</th>
+                                <th class="py-5 px-6 text-center">Meta</th>
+                                <th class="py-5 px-6 text-center">Realizado</th>
+                                <th class="py-5 px-6 text-center">% Ating</th>
+                                <th class="py-5 px-6 text-center">Pontos</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rows}
+                            ${totalRow}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    } else {
+        // Pipeline
+        let rows = '';
+        manager.pipeline.forEach((item, index) => {
+            rows += `
+                <tr class="border-t hover:bg-slate-50">
+                    <td class="px-8 py-5">
+                        <input value="${item.oportunidade}" onblur="updatePipeline('${manager.id}', ${index}, 'oportunidade', this.value)" class="w-full bg-transparent font-medium focus:outline-none border-b border-transparent focus:border-[#1e40af]">
+                    </td>
+                    <td class="px-6 py-5 text-center">
+                        <input type="number" value="${item.valor}" onblur="updatePipeline('${manager.id}', ${index}, 'valor', this.value)" class="w-28 text-center bg-transparent border-b border-transparent focus:border-[#1e40af]">
+                    </td>
+                    <td class="px-6 py-5 text-center">
+                        <input type="number" value="${item.prob}" onblur="updatePipeline('${manager.id}', ${index}, 'prob', this.value)" class="w-20 text-center bg-transparent border-b border-transparent focus:border-[#1e40af]">
+                    </td>
+                    <td class="px-6 py-5 text-center">
+                        <input type="date" value="${item.data || ''}" onblur="updatePipeline('${manager.id}', ${index}, 'data', this.value)" class="bg-transparent border-b border-transparent focus:border-[#1e40af]">
+                    </td>
+                    <td class="px-6 py-5 text-center">
+                        <button onclick="deletePipeline('${manager.id}', ${index})" class="text-red-500 hover:text-red-700">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+
+        subContent = `
+            <div class="p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold">Pipeline Mensal - Projeções e Negociações</h3>
+                    <button onclick="showModalPipe()" class="bg-[#1e40af] text-white px-6 py-3 rounded-xl flex items-center gap-2">
+                        <i class="fa-solid fa-plus"></i> Nova Oportunidade
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 uppercase text-sm">
+                                <th class="py-5 px-8 text-left">Oportunidade</th>
+                                <th class="py-5 px-6 text-center">Valor Projetado</th>
+                                <th class="py-5 px-6 text-center">Probabilidade</th>
+                                <th class="py-5 px-6 text-center">Previsão</th>
+                                <th class="py-5 px-6 w-12"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${rows || '<tr><td colspan="5" class="py-12 text-center text-slate-400">Nenhuma oportunidade ainda</td></tr>'}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    }
+
+    container.innerHTML = `
+        <div class="bg-gradient-to-r from-[#1e40af] to-blue-700 text-white px-8 py-6">
+            <h2 class="text-3xl font-bold">${manager.name}</h2>
+        </div>
+
+        <div class="flex border-b">
+            <button onclick="changeSubTab('${manager.id}', 'realizada')" class="subtab px-8 py-4 ${currentSubTab==='realizada'?'subtab-active':''}">Produção Realizada</button>
+            <button onclick="changeSubTab('${manager.id}', 'pipeline')" class="subtab px-8 py-4 ${currentSubTab==='pipeline'?'subtab-active':''}">Pipeline Mensal</button>
+        </div>
+
+        ${subContent}
+    `;
+}
+
+function changeSubTab(managerId, tab) {
+    currentView = managerId;
+    currentSubTab = tab;
+    renderTabs();
+    renderContent();
+}
+
+// ==================== AÇÕES ====================
+function setView(view) {
+    currentView = view;
+    currentSubTab = 'realizada';
+    renderTabs();
+    renderContent();
+}
+
+function updatePipeline(managerId, index, field, value) {
+    const m = managers.find(x => x.id === managerId);
+    if (!m || !m.pipeline[index]) return;
+    if (field === 'oportunidade') m.pipeline[index].oportunidade = value.trim();
+    else if (field === 'data') m.pipeline[index].data = value;
+    else m.pipeline[index][field] = parseFloat(value) || 0;
+    saveData();
+    renderContent();
+}
+
+function deletePipeline(managerId, index) {
+    if (!confirm('Excluir oportunidade?')) return;
+    const m = managers.find(x => x.id === managerId);
+    if (m) {
+        m.pipeline.splice(index, 1);
+        saveData();
+        renderContent();
+    }
+}
+
+function addManager() {
+    const name = prompt("Nome do novo gerente:", "Novo Gerente");
+    if (!name || !name.trim()) return;
+    const novo = { 
+        id: generateId(), 
+        name: name.trim(), 
+        categories: JSON.parse(JSON.stringify(getDefaultCategories())),
+        collapsedCategories: {},
+        pipeline: [] 
+    };
+    managers.push(novo);
+    saveData();
+    setView(novo.id);
+}
+
+function deleteManager(id) {
+    if (managers.length <= 1) return alert("É necessário manter pelo menos um gerente.");
+    if (!confirm("Excluir gerente?")) return;
+    managers = managers.filter(m => m.id !== id);
+    if (currentView === id) currentView = 'producao-geral';
+    saveData();
+    renderTabs();
+    renderContent();
+}
+
+function showModalPipe() {
+    if (currentView === 'producao-geral' || currentView === 'todos-produtos' || currentView === 'pipeline-mensal' || currentView === 'inicio') {
+        alert("Selecione um gerente primeiro.");
+        return;
+    }
+    document.getElementById('modal-pipeline').classList.remove('hidden');
+}
+
+function closeModalPipe() {
+    document.getElementById('modal-pipeline').classList.add('hidden');
+}
+
+function addPipeConfirm() {
+    const oportunidade = document.getElementById('pipe-oportunidade').value.trim();
+    if (!oportunidade) return alert("Informe a oportunidade");
+    const valor = parseFloat(document.getElementById('pipe-valor').value) || 0;
+    const prob = parseFloat(document.getElementById('pipe-prob').value) || 0;
+    const data = document.getElementById('pipe-data').value;
+
+    const manager = managers.find(m => m.id === currentView);
+    if (manager) {
+        manager.pipeline.push({ oportunidade, valor, prob, data });
+        saveData();
+        closeModalPipe();
+        renderContent();
+    }
+}
+
+// ==================== MODAL DISTRIBUIR META ====================
+let currentDistributeCategoryId = null;
+let currentDistributeProductId = null;
+let currentDistributeType = 'categoria'; // 'categoria' ou 'produto'
+let currentMetaType = 'quantity'; // 'quantity' ou 'money'
+
+function setDistributeMetaType(type) {
+    currentMetaType = type;
+    
+    // Atualizar visual dos botões
+    const quantityBtn = document.getElementById('dist-type-quantity');
+    const moneyBtn = document.getElementById('dist-type-money');
+    
+    if (type === 'quantity') {
+        quantityBtn.classList.add('border-[#1e40af]', 'bg-blue-50');
+        quantityBtn.classList.remove('border-slate-300');
+        moneyBtn.classList.remove('border-[#1e40af]', 'bg-blue-50');
+        moneyBtn.classList.add('border-slate-300');
+    } else {
+        moneyBtn.classList.add('border-[#1e40af]', 'bg-blue-50');
+        moneyBtn.classList.remove('border-slate-300');
+        quantityBtn.classList.remove('border-[#1e40af]', 'bg-blue-50');
+        quantityBtn.classList.add('border-slate-300');
+    }
+    
+    updateDistributePreview();
+}
+
+function openDistributeModal(categoryId, displayName, currentTotal, type = 'categoria', productId = null) {
+    console.log('openDistributeModal chamado:', {categoryId, displayName, currentTotal, type, productId});
+    
+    currentDistributeCategoryId = categoryId;
+    currentDistributeProductId = productId;
+    currentDistributeType = type;
+    currentMetaType = 'quantity'; // Default
+    
+    document.getElementById('dist-category-name').textContent = displayName;
+    document.getElementById('dist-manager-count').textContent = managers.length;
+    document.getElementById('dist-total-goal').value = currentTotal || 0;
+    
+    // Resetar seleção de tipo
+    setDistributeMetaType('quantity');
+    
+    // Atualizar texto explicativo baseado no tipo
+    const infoText = document.getElementById('dist-info-text');
+    const infoContainer = document.getElementById('dist-info-container');
+    
+    if (type === 'produto') {
+        infoText.innerHTML = `
+            <i class="fa-solid fa-info-circle mr-2 text-green-500"></i>
+            Digite a meta total da agência para <strong>${displayName}</strong>. 
+            Ela será <strong>dividida igualmente</strong> entre todos os <strong><span id="dist-manager-count-2">${managers.length}</span> gerentes</strong>.
+        `;
+        infoContainer.classList.remove('border-blue-500', 'bg-blue-50');
+        infoContainer.classList.add('border-green-500', 'bg-green-50');
+    } else {
+        infoText.innerHTML = `
+            <i class="fa-solid fa-info-circle mr-2 text-blue-500"></i>
+            Digite a meta total da agência. Ela será <strong>dividida igualmente</strong> entre todos os <strong><span id="dist-manager-count-2">${managers.length}</span> gerentes</strong> e depois entre os produtos.
+        `;
+        infoContainer.classList.remove('border-green-500', 'bg-green-50');
+        infoContainer.classList.add('border-blue-500', 'bg-blue-50');
+    }
+    
+    updateDistributePreview();
+    
+    document.getElementById('modal-distribute').classList.remove('hidden');
+    
+    // Atualizar preview ao digitar
+    const input = document.getElementById('dist-total-goal');
+    input.removeEventListener('input', updateDistributePreview);
+    input.addEventListener('input', updateDistributePreview);
+    
+    console.log('Modal aberto, tipo:', type, 'categoryId:', currentDistributeCategoryId, 'productId:', currentDistributeProductId);
+}
+
+function updateDistributePreview() {
+    const totalGoal = parseFloat(document.getElementById('dist-total-goal').value) || 0;
+    let perManager = 0;
+    
+    if (managers.length > 0) {
+        perManager = totalGoal / managers.length;
+        
+        // Se for quantidade, arredondar para cima
+        if (currentMetaType === 'quantity') {
+            perManager = Math.ceil(perManager);
+        }
+    }
+    
+    const formattedPerManager = currentMetaType === 'quantity' 
+        ? perManager.toString()
+        : perManager.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    
+    const formattedAgency = currentMetaType === 'quantity'
+        ? totalGoal.toLocaleString('pt-BR')
+        : totalGoal.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    
+    document.getElementById('dist-per-manager').textContent = formattedPerManager;
+    document.getElementById('dist-agency-total').textContent = formattedAgency;
+    
+    const countEl = document.getElementById('dist-manager-count-display');
+    if (countEl) countEl.textContent = managers.length;
+}
+
+function closeDistributeModal() {
+    document.getElementById('modal-distribute').classList.add('hidden');
+    currentDistributeCategoryId = null;
+    currentDistributeProductId = null;
+    currentDistributeType = 'categoria';
+    currentMetaType = 'quantity';
+}
+
+function confirmDistribute() {
+    if (!currentDistributeCategoryId) {
+        console.error('Nenhuma categoria selecionada');
+        alert('Erro: Nenhuma categoria selecionada.');
+        return;
+    }
+    
+    const totalGoal = parseFloat(document.getElementById('dist-total-goal').value) || 0;
+    
+    if (totalGoal <= 0) {
+        alert('A meta deve ser maior que zero.');
+        return;
+    }
+    
+    let perManager = totalGoal / managers.length;
+    
+    // Arredondar para cima se for quantidade
+    if (currentMetaType === 'quantity') {
+        perManager = Math.ceil(perManager);
+    }
+    
+    const typeText = currentDistributeType === 'produto' ? 'produto' : 'categoria';
+    const metaTypeText = currentMetaType === 'quantity' ? 'Quantidade' : 'Valor (R$)';
+    const perManagerFormatted = currentMetaType === 'quantity' 
+        ? perManager.toString() 
+        : perManager.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    
+    const confirmMsg = `Distribuir meta de ${totalGoal.toLocaleString('pt-BR')} (${typeText}) entre ${managers.length} gerentes?\n\nTipo: ${metaTypeText}\nMeta da agência: ${totalGoal.toLocaleString('pt-BR')}\nCada gerente receberá: ${perManagerFormatted}`;
+    
+    if (!confirm(confirmMsg)) {
+        return;
+    }
+    
+    // Capture before reset
+    const snapMetaType = currentMetaType;
+    const snapDistType = currentDistributeType;
+    const snapCatId = currentDistributeCategoryId;
+    const snapProdId = currentDistributeProductId;
+    
+    // Aplicar distribuição
+    let distributedCount = 0;
+    
+    if (snapDistType === 'produto' && snapProdId) {
+        // DISTRIBUIR APENAS UM PRODUTO ESPECÍFICO
+        managers.forEach(manager => {
+            const category = manager.categories.find(c => c.id === snapCatId);
+            if (category) {
+                const product = category.products.find(p => p.id === snapProdId);
+                if (product) {
+                    product.goal = perManager;
+                    distributedCount++;
+                }
+            }
+        });
+    } else {
+        // DISTRIBUIR CATEGORIA INTEIRA
+        managers.forEach(manager => {
+            const category = manager.categories.find(c => c.id === snapCatId);
+            if (category) {
+                if (category.products.length === 0) {
+                    // Categoria sem produtos - atribui direto
+                    category.goal = perManager;
+                    distributedCount++;
+                } else {
+                    // Categoria com produtos - distribui entre produtos
+                    let perProduct = perManager / category.products.length;
+                    
+                    // Se for quantidade, arredondar para cima
+                    if (snapMetaType === 'quantity') {
+                        perProduct = Math.ceil(perProduct);
+                    }
+                    
+                    category.products.forEach(product => {
+                        product.goal = perProduct;
+                    });
+                    distributedCount++;
+                }
+            }
+        });
+    }
+    
+    console.log(`Distribuído para ${distributedCount} gerentes (tipo: ${snapDistType}, metaType: ${snapMetaType})`);
+    
+    // Salvar e atualizar
+    saveData();
+    
+    // Fechar modal
+    document.getElementById('modal-distribute').classList.add('hidden');
+    currentDistributeCategoryId = null;
+    currentDistributeProductId = null;
+    currentDistributeType = 'categoria';
+    currentMetaType = 'quantity';
+    
+    // Renderizar conteúdo
+    renderContent();
+    
+    // Mensagem de sucesso
+    const successMsg = snapDistType === 'produto' 
+        ? `✅ Meta do produto distribuída com sucesso!\n\n📊 Meta da agência: ${totalGoal.toLocaleString('pt-BR')}\n📝 Tipo: ${metaTypeText}\n👥 Gerentes: ${managers.length}\n📌 Meta por gerente: ${perManagerFormatted}`
+        : `✅ Meta da categoria distribuída com sucesso!\n\n📊 Meta da agência: ${totalGoal.toLocaleString('pt-BR')}\n📝 Tipo: ${metaTypeText}\n👥 Gerentes: ${managers.length}\n📌 Meta por gerente: ${perManagerFormatted}`;
+    alert(successMsg);
+}
+
+function setDistributeMetaType(type) {
+    currentMetaType = type;
+    
+    const quantityBtn = document.getElementById('dist-type-quantity');
+    const moneyBtn = document.getElementById('dist-type-money');
+    const label = document.querySelector('label[for="dist-total-goal"]'); // Caso tenha o label
+    
+    if (type === 'quantity') {
+        quantityBtn.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+        quantityBtn.classList.remove('bg-white', 'text-slate-600');
+        moneyBtn.classList.add('bg-white', 'text-slate-600');
+        moneyBtn.classList.remove('bg-blue-600', 'text-white');
+    } else {
+        moneyBtn.classList.add('bg-blue-600', 'text-white', 'border-blue-600');
+        moneyBtn.classList.remove('bg-white', 'text-slate-600');
+        quantityBtn.classList.add('bg-white', 'text-slate-600');
+        quantityBtn.classList.remove('bg-blue-600', 'text-white');
+    }
+    
+    updateDistributePreview();
+}
+
+
+
+function quickUpdateSelectProduct() {
+    // Just highlights the select on change, no action needed
+}
+
+function quickOpenDistributeModal() {
+    const sel = document.getElementById('quick-cat-select');
+    if (!sel || !sel.value) {
+        alert('Selecione uma categoria ou produto primeiro.');
+        return;
+    }
+    const parts = sel.value.split('|');
+    // parts: [catId, type, name, currentTotal, productId?]
+    const catId = parts[0];
+    const type = parts[1];
+    const name = parts[2];
+    const currentTotal = parseFloat(parts[3]) || 0;
+    const productId = parts[4] || null;
+    
+    openDistributeModal(catId, name, currentTotal, type, productId);
+}
+
+// ==================== GESTÃO DE CATEGORIAS E SUBCATEGORIAS ====================
+
+let ncSubCount = 0;
+let currentNSubCatId = null;
+
+function openModalNovaCategoria() {
+    document.getElementById('nc-nome').value = '';
+    document.getElementById('nc-peso').value = '5';
+    document.getElementById('nc-subs-list').innerHTML = '';
+    ncSubCount = 0;
+    document.getElementById('modal-nova-categoria').classList.remove('hidden');
+}
+
+function closeModalNovaCategoria() {
+    document.getElementById('modal-nova-categoria').classList.add('hidden');
+}
+
+function ncAddSubRow(value = '') {
+    ncSubCount++;
+    const id = `nc-sub-${ncSubCount}`;
+    const div = document.createElement('div');
+    div.className = 'flex gap-2 items-center';
+    div.id = `nc-sub-row-${ncSubCount}`;
+    div.innerHTML = `
+        <input type="text" id="${id}" value="${value}" placeholder="Nome da subcategoria..."
+               class="flex-1 px-4 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-emerald-500">
+        <button type="button" onclick="document.getElementById('nc-sub-row-${ncSubCount}').remove()"
+                class="text-red-400 hover:text-red-600 text-lg px-2">×</button>
+    `;
+    document.getElementById('nc-subs-list').appendChild(div);
+    document.getElementById(id).focus();
+}
+
+function confirmarNovaCategoria() {
+    const nome = document.getElementById('nc-nome').value.trim();
+    if (!nome) { alert('Informe o nome da categoria.'); return; }
+    const peso = parseFloat(document.getElementById('nc-peso').value) || 0;
+    
+    // Coletar subcategorias
+    const subInputs = document.querySelectorAll('#nc-subs-list input[type="text"]');
+    const produtos = [];
+    subInputs.forEach(inp => {
+        const n = inp.value.trim();
+        if (n) produtos.push({ id: generateId(), name: n, goal: 0, achieved: 0 });
+    });
+    
+    const newCatId = generateId();
+    const newCat = { id: newCatId, name: nome, weight: peso, goal: 0, achieved: 0, products: produtos };
+    
+    // Adicionar a TODOS os gerentes
+    managers.forEach(m => {
+        m.categories.push(JSON.parse(JSON.stringify(newCat)));
+    });
+    
+    saveData();
+    closeModalNovaCategoria();
+    renderContent();
+    
+    const subMsg = produtos.length > 0 ? `\n📦 Subcategorias: ${produtos.map(p => p.name).join(', ')}` : '\n(Sem subcategorias)';
+    alert(`✅ Categoria criada com sucesso!\n\n📁 "${nome}" (Peso: ${peso}%)${subMsg}\n👥 Distribuída para ${managers.length} gerentes.`);
+}
+
+// --- Nova Subcategoria em categoria existente ---
+
+function openModalNovaSub(catId) {
+    currentNSubCatId = catId;
+    // Busca nome da categoria no primeiro gerente
+    const catName = managers[0]?.categories.find(c => c.id === catId)?.name || catId;
+    document.getElementById('nsub-cat-name').textContent = catName;
+    document.getElementById('nsub-nome').value = '';
+    document.getElementById('modal-nova-sub').classList.remove('hidden');
+}
+
+function closeModalNovaSub() {
+    document.getElementById('modal-nova-sub').classList.add('hidden');
+    currentNSubCatId = null;
+}
+
+function confirmarNovaSub() {
+    const nome = document.getElementById('nsub-nome').value.trim();
+    if (!nome) { alert('Informe o nome da subcategoria.'); return; }
+    if (!currentNSubCatId) return;
+    
+    const newProdId = generateId();
+    let count = 0;
+    
+    managers.forEach(m => {
+        const cat = m.categories.find(c => c.id === currentNSubCatId);
+        if (cat) {
+            cat.products.push({ id: newProdId, name: nome, goal: 0, achieved: 0 });
+            count++;
+        }
+    });
+    
+    saveData();
+    closeModalNovaSub();
+    renderContent();
+    alert(`✅ Subcategoria adicionada!\n\n📌 "${nome}"\n👥 Adicionada para ${count} gerentes.`);
+}
+
+// --- Excluir categoria de todos os gerentes ---
+function deleteCategory(catId) {
+    const catName = managers[0]?.categories.find(c => c.id === catId)?.name || '';
+    if (!confirm(`Excluir a categoria "${catName}" de TODOS os gerentes?\n\nEsta ação não pode ser desfeita.`)) return;
+    
+    managers.forEach(m => {
+        m.categories = m.categories.filter(c => c.id !== catId);
+    });
+    
+    saveData();
+    renderContent();
+}
+
+// --- Excluir subcategoria de todos os gerentes ---
+function deleteProduct(catId, prodId) {
+    let prodName = '';
+    managers[0]?.categories.find(c => c.id === catId)?.products.forEach(p => { if (p.id === prodId) prodName = p.name; });
+    if (!confirm(`Excluir a subcategoria "${prodName}" de TODOS os gerentes?`)) return;
+    
+    managers.forEach(m => {
+        const cat = m.categories.find(c => c.id === catId);
+        if (cat) cat.products = cat.products.filter(p => p.id !== prodId);
+    });
+    
+    saveData();
+    renderContent();
+}
+
+
+// ==================== INICIALIZAÇÃO ====================
+loadData();
+renderTabs();
+renderContent();
+</script>
+</body>
+</html>
